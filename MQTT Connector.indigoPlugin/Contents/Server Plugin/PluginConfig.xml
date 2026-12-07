@@ -16,6 +16,17 @@
 		<Label>Queue size for log warning:</Label>
 		<Description>(Only change if you get spikes of MQTT messages)</Description>
 	</Field>
+	<Field id="brokerStateUpdates" type="menu" defaultValue="always">
+		<Label>Update broker last topic/payload states:</Label>
+		<List>
+			<Option value="always">On every message</Option>
+			<Option value="throttle">At most once a second</Option>
+			<Option value="never">Never</Option>
+		</List>
+	</Field>
+	<Field id="brokerStateUpdatesNote" type="label" fontSize="small" fontColor="darkgray" alignWithControl="true">
+		<Label>Each update is sent to every Indigo client and to plugins that watch device changes, so frequent updates can load busy systems.</Label>
+	</Field>
 	<Field type="checkbox" id="showDebugInfo">
 		<Label>Enable library debugging:</Label>
 		<Description>(not recommended, requires plugin restart)</Description>

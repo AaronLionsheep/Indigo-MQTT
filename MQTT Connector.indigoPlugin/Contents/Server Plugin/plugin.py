@@ -4,6 +4,7 @@
 
 import os
 import plistlib
+import time
 import json
 import logging
 import urllib.parse
@@ -105,6 +106,12 @@ class Plugin(indigo.PluginBase):
         self.queueWarning = max(1, int(pluginPrefs.get("queueWarning", "30")))
         self.logger.debug(f"MQTT Connector: queueWarning value = {self.queueWarning}")
 
+        # How often received messages update a broker's last_topic / last_payload states:
+        # "always" (every message), "throttle" (at most once a second per broker) or "never".
+        # Each state change goes to every Indigo client and every plugin subscribed to device changes.
+        self.brokerStateUpdates = pluginPrefs.get("brokerStateUpdates", "always")
+        self.last_state_update = {}  # broker device id -> time.monotonic() of its last state update
+
         savedList = pluginPrefs.get("aggregators", None)
         if savedList:
             self.aggregators = json.loads(savedList)
@@ -205,6 +212,7 @@ class Plugin(indigo.PluginBase):
             self.plugin_file_handler.setLevel(self.logLevel)
             self.logger.debug(f"MQTT Connector: logLevel = {self.logLevel}")
             self.queueWarning = max(1, int(valuesDict.get("queueWarning", 30)))
+            self.brokerStateUpdates = valuesDict.get("brokerStateUpdates", "always")
 
     ########################################
     # Device Management Methods
@@ -365,11 +373,21 @@ class Plugin(indigo.PluginBase):
                 topic = topic_base
 
         # Update broker states
-        stateList = [
-            {'key': 'last_topic', 'value': topic},
-            {'key': 'last_payload', 'value': payload.decode("utf-8", errors="replace") if len(payload) < 512 else '...'},
-        ]
-        device.updateStatesOnServer(stateList)
+        if self.brokerStateUpdates == "always":
+            update_states = True
+        elif self.brokerStateUpdates == "throttle":
+            now = time.monotonic()
+            update_states = now - self.last_state_update.get(devID, float("-inf")) >= 1.0
+            if update_states:
+                self.last_state_update[devID] = now
+        else:
+            update_states = False
+        if update_states:
+            stateList = [
+                {'key': 'last_topic', 'value': topic},
+                {'key': 'last_payload', 'value': payload.decode("utf-8", errors="replace") if len(payload) < 512 else '...'},
+            ]
+            device.updateStatesOnServer(stateList)
 
         # look for device or variable commands
 
