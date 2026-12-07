@@ -29,7 +29,7 @@
 	</Field>
 	<Field id="logTiming" type="checkbox" defaultValue="false">
 		<Label>Log message handling timing:</Label>
-		<Description>(for performance testing; logs a summary every 30 seconds while messages arrive)</Description>
+		<Description>(for performance testing; log the summary with Plugins → MQTT Connector → Log Message Timing Summary)</Description>
 	</Field>
 	<Field type="checkbox" id="showDebugInfo">
 		<Label>Enable library debugging:</Label>

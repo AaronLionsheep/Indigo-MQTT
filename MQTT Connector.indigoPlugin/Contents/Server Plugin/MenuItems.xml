@@ -51,4 +51,8 @@
         <CallbackMethod>logAggregators</CallbackMethod>
         <Name>Print Aggregator Data to Log</Name>
     </MenuItem>
+    <MenuItem id="logTimingSummary">
+        <CallbackMethod>logTimingSummaryMenu</CallbackMethod>
+        <Name>Log Message Timing Summary</Name>
+    </MenuItem>
 </MenuItems>

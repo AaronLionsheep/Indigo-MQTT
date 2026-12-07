@@ -1098,6 +1098,9 @@ class Plugin(indigo.PluginBase):
 
     ########################################
 
+    def logTimingSummaryMenu(self):
+        self.timing.log_and_reset()
+
     def logAggregators(self):
         if len(self.aggregators) == 0:
             self.logger.info("No Aggregators defined")
