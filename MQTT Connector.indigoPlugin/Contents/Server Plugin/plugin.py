@@ -491,7 +491,11 @@ class Plugin(indigo.PluginBase):
                     if is_match:
                         if trigger.pluginProps["queueMessage"]:
                             self.queueMessage(device, trigger.pluginProps["message_type"], topic, payload)
-                        indigo.trigger.execute(trigger)
+                            # Triggers saved before this option existed don't have it, and keep running.
+                            if trigger.pluginProps.get("executeTrigger", True):
+                                indigo.trigger.execute(trigger)
+                        else:
+                            indigo.trigger.execute(trigger)
 
                 else:
                     self.logger.error(f"{trigger.name}: Unknown Trigger Type {trigger.pluginTypeId}")

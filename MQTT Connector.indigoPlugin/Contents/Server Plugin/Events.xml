@@ -75,6 +75,12 @@
             <Field id="message_type" type="textfield">
                 <Label>Message Type:</Label>
             </Field>
+            <Field id="executeTrigger" type="checkbox" defaultValue="true" visibleBindingId="queueMessage" visibleBindingValue="true">
+                <Label>Run Trigger Actions</Label>
+            </Field>
+            <Field id="executeTriggerNote" type="label" fontSize="small" fontColor="darkgray" visibleBindingId="queueMessage" visibleBindingValue="true">
+                <Label>Turn off when this trigger only queues messages for another plugin and has no actions, to skip running it for every message.</Label>
+            </Field>
         </ConfigUI>
     </Event>
 
