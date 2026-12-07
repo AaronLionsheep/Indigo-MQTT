@@ -347,8 +347,10 @@ class Plugin(indigo.PluginBase):
             remainder = split[1]
             return {'topics': {key_string: self.recurseAggregator(remainder, payload)}}
 
-    def processReceivedMessage(self, devID, topic, payload):
-        device = indigo.devices[devID]
+    def processReceivedMessage(self, devID, topic, payload, device=None):
+        # Brokers pass the device they already fetched, to save a second round trip to the server per message.
+        if device is None:
+            device = indigo.devices[devID]
         self.logger.debug(f"{device.name}: processReceivedMessage: {topic}: {payload}")
 
         # check for topic aggregation

@@ -27,7 +27,7 @@ class DXLBroker(object):
             device = indigo.devices[self.broker.deviceID]
             self.broker.logger.threaddebug(
                 f"{device.name}: Message {event.message_id} ({event.message_type}), received: {event.destination_topic}, payload: {event.payload}")
-            indigo.activePlugin.processReceivedMessage(device.id, event.destination_topic, event.payload)
+            indigo.activePlugin.processReceivedMessage(device.id, event.destination_topic, event.payload, device)
 
     def __init__(self, device):
         self.logger = logging.getLogger("Plugin.DXLBroker")

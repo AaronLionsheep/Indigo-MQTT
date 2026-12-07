@@ -117,7 +117,7 @@ class AIoTBroker(object):
     def onMessage(self, msg):
         device = indigo.devices[self.deviceID]
         self.logger.debug(u"{}: Message received: {}, payload: {}".format(device.name, msg.topic, msg.payload))
-        indigo.activePlugin.processReceivedMessage(device.id, msg.topic, msg.payload)
+        indigo.activePlugin.processReceivedMessage(device.id, msg.topic, msg.payload, device)
 
     def onPublish(self, mid):
         device = indigo.devices[self.deviceID]

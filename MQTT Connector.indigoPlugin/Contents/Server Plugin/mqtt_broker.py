@@ -138,7 +138,7 @@ class MQTTBroker(object):
     def on_message(self, client, userdata, msg):
         device = indigo.devices[self.deviceID]
         self.logger.threaddebug(f"{device.name}: on_message {msg.topic=}, {msg.payload=}")
-        indigo.activePlugin.processReceivedMessage(self.deviceID, msg.topic, msg.payload)
+        indigo.activePlugin.processReceivedMessage(self.deviceID, msg.topic, msg.payload, device)
 
     def on_publish(self, client, userdata, mid):
         device = indigo.devices[self.deviceID]
