@@ -21,6 +21,7 @@ from queue import Queue, Empty
 from mqtt_broker import MQTTBroker
 from aiot_broker import AIoTBroker
 from subscription_format import encode_subscription, decode_subscription, decode_subscription_topic
+from timing_probe import TimingProbe
 
 kCurDevVersCount = 1  # current version of plugin devices
 
@@ -112,6 +113,9 @@ class Plugin(indigo.PluginBase):
         self.brokerStateUpdates = pluginPrefs.get("brokerStateUpdates", "always")
         self.last_state_update = {}  # broker device id -> time.monotonic() of its last state update
 
+        self.timing = TimingProbe(self.logger)
+        self.timing.set_enabled(bool(pluginPrefs.get("logTiming", False)))
+
         savedList = pluginPrefs.get("aggregators", None)
         if savedList:
             self.aggregators = json.loads(savedList)
@@ -123,6 +127,12 @@ class Plugin(indigo.PluginBase):
         indigo.variables.subscribeToChanges()
 
     def deviceUpdated(self, origDevice, newDevice):
+        # Timed separately for this plugin's own devices, which counts the broker state updates coming back.
+        own = "own" if newDevice.pluginId == self.pluginId else "other"
+        with self.timing.phase(f"deviceUpdated ({own})"):
+            self._deviceUpdated(origDevice, newDevice)
+
+    def _deviceUpdated(self, origDevice, newDevice):
         indigo.PluginBase.deviceUpdated(self, origDevice, newDevice)
 
         if newDevice.pluginId == self.pluginId:  # can't do updates on own devices
@@ -213,6 +223,7 @@ class Plugin(indigo.PluginBase):
             self.logger.debug(f"MQTT Connector: logLevel = {self.logLevel}")
             self.queueWarning = max(1, int(valuesDict.get("queueWarning", 30)))
             self.brokerStateUpdates = valuesDict.get("brokerStateUpdates", "always")
+            self.timing.set_enabled(bool(valuesDict.get("logTiming", False)))
 
     ########################################
     # Device Management Methods
@@ -348,6 +359,14 @@ class Plugin(indigo.PluginBase):
             return {'topics': {key_string: self.recurseAggregator(remainder, payload)}}
 
     def processReceivedMessage(self, devID, topic, payload, device=None):
+        with self.timing.phase("message total"):
+            self._processReceivedMessage(devID, topic, payload, device)
+
+    def _executeTrigger(self, trigger):
+        with self.timing.phase("trigger.execute"):
+            indigo.trigger.execute(trigger)
+
+    def _processReceivedMessage(self, devID, topic, payload, device=None):
         # Brokers pass the device they already fetched, to save a second round trip to the server per message.
         if device is None:
             device = indigo.devices[devID]
@@ -389,7 +408,8 @@ class Plugin(indigo.PluginBase):
                 {'key': 'last_topic', 'value': topic},
                 {'key': 'last_payload', 'value': payload.decode("utf-8", errors="replace") if len(payload) < 512 else '...'},
             ]
-            device.updateStatesOnServer(stateList)
+            with self.timing.phase("updateStatesOnServer"):
+                device.updateStatesOnServer(stateList)
 
         # look for device or variable commands
 
@@ -433,12 +453,12 @@ class Plugin(indigo.PluginBase):
             self.logger.debug(f"{trigger.name}: type = {trigger.pluginTypeId}, broker = {trigger.pluginProps['brokerID']}")
             if (trigger.pluginProps["brokerID"] == "-1") or (trigger.pluginProps["brokerID"] == str(device.id)):
                 if trigger.pluginTypeId == "messageReceived":
-                    indigo.trigger.execute(trigger)
+                    self._executeTrigger(trigger)
 
                 elif trigger.pluginTypeId == "stringMatch":
                     pattern = trigger.pluginProps["stringPattern"]
                     if topic == pattern:
-                        indigo.trigger.execute(trigger)
+                        self._executeTrigger(trigger)
 
                 elif trigger.pluginTypeId == "topicMatch":
                     topic_parts = splitall(topic)
@@ -490,12 +510,13 @@ class Plugin(indigo.PluginBase):
                     # here after all items in match_list have been checked, or a match failed
                     if is_match:
                         if trigger.pluginProps["queueMessage"]:
-                            self.queueMessage(device, trigger.pluginProps["message_type"], topic, payload)
+                            with self.timing.phase("queueMessage"):
+                                self.queueMessage(device, trigger.pluginProps["message_type"], topic, payload)
                             # Triggers saved before this option existed don't have it, and keep running.
                             if trigger.pluginProps.get("executeTrigger", True):
-                                indigo.trigger.execute(trigger)
+                                self._executeTrigger(trigger)
                         else:
-                            indigo.trigger.execute(trigger)
+                            self._executeTrigger(trigger)
 
                 else:
                     self.logger.error(f"{trigger.name}: Unknown Trigger Type {trigger.pluginTypeId}")

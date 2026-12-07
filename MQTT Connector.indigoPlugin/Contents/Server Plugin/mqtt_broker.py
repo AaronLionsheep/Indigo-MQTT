@@ -136,7 +136,8 @@ class MQTTBroker(object):
         device.updateStateImageOnServer(indigo.kStateImageSel.SensorTripped)
 
     def on_message(self, client, userdata, msg):
-        device = indigo.devices[self.deviceID]
+        with indigo.activePlugin.timing.phase("broker device fetch"):
+            device = indigo.devices[self.deviceID]
         self.logger.threaddebug(f"{device.name}: on_message {msg.topic=}, {msg.payload=}")
         indigo.activePlugin.processReceivedMessage(self.deviceID, msg.topic, msg.payload, device)
 

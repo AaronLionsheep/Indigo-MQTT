@@ -27,6 +27,10 @@
 	<Field id="brokerStateUpdatesNote" type="label" fontSize="small" fontColor="darkgray" alignWithControl="true">
 		<Label>Each update is sent to every Indigo client and to plugins that watch device changes, so frequent updates can load busy systems.</Label>
 	</Field>
+	<Field id="logTiming" type="checkbox" defaultValue="false">
+		<Label>Log message handling timing:</Label>
+		<Description>(for performance testing; logs a summary every 30 seconds while messages arrive)</Description>
+	</Field>
 	<Field type="checkbox" id="showDebugInfo">
 		<Label>Enable library debugging:</Label>
 		<Description>(not recommended, requires plugin restart)</Description>
